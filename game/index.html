@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starlight Vale — an open-world courier adventure</title>
+<style>
+  html, body { margin:0; padding:0; height:100%; overflow:hidden; background:#87b5d9;
+    font-family:"Trebuchet MS","Segoe UI",Verdana,sans-serif; color:#fff; }
+  #sky { position:fixed; inset:0; background:linear-gradient(#6fa8dc 0%, #a8cdea 45%, #dceef7 72%, #f6e8c8 100%); }
+  #sun { position:fixed; width:110px; height:110px; border-radius:50%; pointer-events:none;
+    transform:translate(-50%,-50%);
+    background:radial-gradient(circle,#fffbe8 0%,#ffef9e 36%,rgba(255,233,138,0) 70%); }
+  #stars { position:fixed; inset:0; pointer-events:none; opacity:0; transition:opacity .6s;
+    background-image:
+      radial-gradient(1.6px 1.6px at 12% 18%, #fff 60%, transparent),
+      radial-gradient(1.2px 1.2px at 28% 8%, #ffeec2 60%, transparent),
+      radial-gradient(1.8px 1.8px at 44% 22%, #fff 60%, transparent),
+      radial-gradient(1.1px 1.1px at 58% 10%, #d8e8ff 60%, transparent),
+      radial-gradient(1.5px 1.5px at 71% 26%, #fff 60%, transparent),
+      radial-gradient(1.2px 1.2px at 84% 14%, #ffeec2 60%, transparent),
+      radial-gradient(1.7px 1.7px at 93% 30%, #fff 60%, transparent),
+      radial-gradient(1.1px 1.1px at 6% 34%, #d8e8ff 60%, transparent),
+      radial-gradient(1.3px 1.3px at 36% 32%, #fff 60%, transparent),
+      radial-gradient(1.4px 1.4px at 66% 38%, #fff 60%, transparent),
+      radial-gradient(1.1px 1.1px at 20% 42%, #ffeec2 60%, transparent),
+      radial-gradient(1.5px 1.5px at 78% 44%, #fff 60%, transparent),
+      radial-gradient(1.2px 1.2px at 50% 16%, #fff 60%, transparent),
+      radial-gradient(1.3px 1.3px at 88% 6%, #d8e8ff 60%, transparent); }
+  #gl { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  .panel { position:fixed; background:linear-gradient(160deg,rgba(26,42,64,.78),rgba(14,24,40,.72));
+    border:1px solid rgba(255,217,138,.45); border-radius:14px; padding:11px 15px;
+    backdrop-filter:blur(4px); text-shadow:0 1px 2px rgba(0,0,0,.6);
+    box-shadow:0 6px 22px rgba(6,12,24,.4), inset 0 1px 0 rgba(255,255,255,.14); }
+  #quest { top:12px; left:12px; max-width:296px; border-left:4px solid #ffd76e; padding:9px 13px; }
+  #quest h1 { margin:0 0 1px; font-size:16.5px; letter-spacing:.4px; color:#ffe9a8; }
+  #quest .sub { font-size:11px; opacity:.8; margin-bottom:5px; }
+  #questTitle { font-size:14px; font-weight:bold; color:#ffd76e; }
+  #questText { font-size:12.5px; line-height:1.4; margin-top:2px; }
+  #questDist { font-size:12.5px; color:#bfe3ff; margin-top:4px; }
+  #stats { margin-top:6px; font-size:12.5px; display:flex; gap:12px; flex-wrap:wrap; }
+  #compass { top:12px; left:50%; transform:translateX(-50%); padding:5px 18px; font-size:14px;
+    letter-spacing:6px; font-weight:bold; }
+  #compass b { color:#ffd76e; }
+  #mapWrap { top:12px; right:12px; padding:7px; text-align:center; }
+  #minimap { display:block; width:164px; height:164px; border-radius:10px; border:2px solid rgba(255,217,138,.65); box-shadow:0 3px 12px rgba(0,0,0,.45); }
+  #mapWrap .cap { font-size:11.5px; margin-top:5px; opacity:.9; letter-spacing:.5px; }
+  #controls { left:12px; bottom:12px; font-size:11.5px; line-height:1.6; opacity:.78; padding:8px 12px; }
+  #controls b { background:rgba(255,255,255,.18); border-radius:4px; padding:0 5px; font-weight:bold; }
+  #speedo { right:12px; bottom:12px; text-align:right; min-width:112px; padding:9px 13px; }
+  #speedNum { font-size:27px; font-weight:bold; color:#ffe9a8; line-height:1; }
+  #speedo .unit { font-size:12px; opacity:.85; }
+  #staminaBar { height:8px; background:rgba(255,255,255,.22); border-radius:4px; margin-top:8px; overflow:hidden; }
+  #staminaFill { height:100%; width:100%; background:linear-gradient(90deg,#7ee08a,#c6f27e); }
+  #toast { left:50%; bottom:96px; transform:translateX(-50%); font-size:16px; font-weight:bold;
+    color:#ffe9a8; opacity:0; transition:opacity .35s; pointer-events:none; white-space:nowrap; }
+  #prompt { left:50%; bottom:150px; transform:translateX(-50%); font-size:14.5px; display:none; }
+  #prompt b { background:#ffd76e; color:#243447; border-radius:4px; padding:0 7px; }
+  .label { position:fixed; transform:translate(-50%,-100%); pointer-events:none; text-align:center;
+    font-size:12.5px; font-weight:bold; color:#fff8e6; letter-spacing:.4px; white-space:nowrap;
+    background:rgba(18,30,48,.55); border:1px solid rgba(255,217,138,.4); border-radius:999px;
+    padding:2px 10px; text-shadow:0 1px 2px rgba(0,0,0,.8); }
+  .label .pin { color:#ffd76e; font-size:15px; display:block; line-height:1; }
+  #bigmap { position:fixed; inset:0; background:rgba(10,18,30,.42); display:none;
+    align-items:center; justify-content:center; flex-direction:column; z-index:30; }
+  #bigmapTitle { font-size:21px; font-weight:bold; letter-spacing:2.5px; color:#ffe9a8;
+    text-shadow:0 2px 8px rgba(0,0,0,.85); margin-bottom:9px; }
+  #bigmap canvas { border:3px solid rgba(255,217,138,.8); border-radius:16px;
+    width:min(60vw,72vh); height:min(60vw,72vh);
+    box-shadow:0 14px 44px rgba(4,10,20,.65); }
+  #bigmap .cap { margin-top:9px; font-size:13.5px; text-shadow:0 1px 5px rgba(0,0,0,.9); }
+  #start { position:fixed; inset:0; z-index:40; display:flex; align-items:center; justify-content:center;
+    background:radial-gradient(ellipse at 50% 38%, rgba(24,44,72,.18), rgba(10,20,38,.66) 78%); }
+  #startCard { text-align:center; max-width:640px; padding:30px 44px; }
+  #startCard h1 { margin:0; font-size:52px; letter-spacing:1px; color:#fff3cf;
+    text-shadow:0 3px 14px rgba(0,0,0,.55); }
+  #startCard .tag { font-size:17px; margin:8px 0 4px; color:#eaf4ff; text-shadow:0 1px 4px rgba(0,0,0,.7); }
+  #startCard p { font-size:14.5px; line-height:1.6; color:#f2f7ff; text-shadow:0 1px 4px rgba(0,0,0,.8); }
+  #playBtn { margin-top:14px; font-size:20px; font-weight:bold; padding:12px 46px; border:none; cursor:pointer;
+    border-radius:999px; color:#243447; background:linear-gradient(#ffe9a8,#ffc95e);
+    box-shadow:0 6px 22px rgba(0,0,0,.4); }
+  #playBtn:hover { filter:brightness(1.07); }
+  #vignette { position:fixed; inset:0; pointer-events:none;
+    background:radial-gradient(ellipse at center, transparent 64%, rgba(8,16,30,.3) 100%); }
+  #activity { top:64px; z-index:33; left:50%; transform:translateX(-50%); font-size:15px; font-weight:bold;
+    color:#ffe9a8; display:none; white-space:nowrap; }
+  #flash { position:fixed; inset:0; background:#fff; opacity:0; pointer-events:none; z-index:35; }
+  .overlay { position:fixed; top:50%; transform:translateY(-50%); z-index:32; display:none;
+    max-height:86vh; overflow:hidden; }
+  .overlay h2 { margin:0 0 6px; font-size:19px; color:#ffe9a8; }
+  .overlay .hint { font-size:12px; opacity:.85; margin-top:8px; }
+  #journal { right:14px; width:300px; }
+  #journal .cols { font-size:13px; line-height:1.55; }
+  #journal .done { color:#b8f0a8; }
+  #journal .todo { opacity:.62; }
+  #shop { left:50%; transform:translate(-50%,-50%); width:380px; }
+  #shop .item { display:flex; justify-content:space-between; align-items:center; gap:10px;
+    padding:8px 10px; margin:6px 0; border-radius:10px; background:rgba(255,255,255,.08); }
+  #shop .item b { color:#fff3cf; }
+  #shop .item small { display:block; opacity:.85; font-size:12px; }
+  #shop button { font:inherit; font-weight:bold; border:none; cursor:pointer; border-radius:999px;
+    padding:6px 14px; color:#243447; background:linear-gradient(#ffe9a8,#ffc95e); white-space:nowrap; }
+  #shop button:disabled { filter:grayscale(.8); opacity:.55; cursor:default; }
+  /* Showcase mode (F8): a clean, screenshot-ready HUD. Keeps the proof the
+     game is running — quest title + distance, minimap, compass, activity
+     bar and speedo — and drops everything that fights the scenery. */
+  body.showcase #controls, body.showcase #journal, body.showcase #prompt,
+  body.showcase #quest .sub, body.showcase #questText { display:none !important; }
+  body.showcase #quest { max-width:252px; padding:8px 12px; }
+  body.showcase #quest h1 { font-size:15px; }
+  body.showcase #minimap { width:146px; height:146px; }
+  body.showcase #mapWrap .cap { display:none; }
+  body.showcase #compass { font-size:12.5px; padding:4px 14px; }
+  body.showcase #activity { top:52px; }
+  body.showcase #toast { bottom:64px; }
+  body.showcase .label { font-size:11.5px; padding:1px 8px; }
+</style>
+</head>
+<body>
+<div id="sky"></div>
+<div id="stars"></div>
+<div id="sun"></div>
+<canvas id="gl"></canvas>
+<div id="labels"></div>
+<div id="vignette"></div>
+
+<div class="panel" id="quest">
+  <h1>✦ Starlight Vale</h1>
+  <div class="sub">An open-world courier adventure</div>
+  <div id="questTitle">Quest</div>
+  <div id="questText"></div>
+  <div id="questDist"></div>
+  <div id="stats"><span id="shards">◆ 0/12 star shards</span><span id="coins">● 0 coins</span><span id="weather">☀ clear</span></div>
+</div>
+
+<div class="panel" id="activity"></div>
+<div id="flash"></div>
+
+<div class="panel overlay" id="journal">
+  <h2>✦ Courier Journal</h2>
+  <div class="cols" id="journalBody"></div>
+  <div class="hint">Press B to close · achievements &amp; collections</div>
+</div>
+
+<div class="panel overlay" id="shop">
+  <h2>🛒 Vale Market</h2>
+  <div id="shopBody"></div>
+  <div class="hint">Keys 1–4 or click · F / Esc to leave · earn coins from deliveries, fishing &amp; treasure</div>
+</div>
+
+<div class="panel" id="compass">W&nbsp;&nbsp;N&nbsp;&nbsp;E</div>
+
+<div class="panel" id="mapWrap">
+  <canvas id="minimap" width="196" height="196"></canvas>
+  <div class="cap">VALE MAP · press M</div>
+</div>
+
+<div class="panel" id="controls">
+  <b>W A S D</b> walk / drive &nbsp; <b>Shift</b> sprint / drift &nbsp; <b>Space</b> jump · hold to glide<br>
+  <b>Mouse drag</b> look &nbsp; <b>Wheel</b> zoom &nbsp; <b>E</b> buggy &nbsp; <b>F</b> talk · fish · shop · race<br>
+  <b>P</b> photo check-in &nbsp; <b>B</b> journal &nbsp; <b>H</b> horn &nbsp; <b>M</b> map &nbsp; <b>F8</b> showcase
+</div>
+
+<div class="panel" id="speedo">
+  <div><span id="speedNum">0</span> <span class="unit">km/h</span></div>
+  <div class="unit" id="modeLabel">on foot</div>
+  <div id="staminaBar"><div id="staminaFill"></div></div>
+</div>
+
+<div class="panel" id="prompt"></div>
+<div class="panel" id="toast"></div>
+
+<div id="bigmap">
+  <div id="bigmapTitle">STARLIGHT VALE — WORLD MAP</div>
+  <canvas id="bigmapCanvas" width="720" height="720"></canvas>
+  <div class="cap">Follow the golden route · ✕ treasure · ◎ next ring · press M or Esc to close</div>
+</div>
+
+<div id="start">
+  <div id="startCard">
+    <h1>✦ Starlight Vale</h1>
+    <div class="tag">One valley. Five errands. A buggy with your name on it.</div>
+    <p>Explore a living open world on foot or by buggy: Ember Town, the windmill hill,
+       the lighthouse point, Lake Miren and the crystal grove. Follow the golden route,
+       deliver the festival lantern, gather star shards, and bring the light home before dusk.
+       Between errands: fish the lake, photograph all 8 landmarks, dig up treasure,
+       bounce on mushrooms, glide off hills, race the circuit against the clock,
+       run timed deliveries for the locals and spend your coins at the Vale Market.</p>
+    <button id="playBtn">▶&nbsp; Start exploring</button>
+    <p style="font-size:12.5px;opacity:.9">Keyboard + mouse · works fully offline</p>
+  </div>
+</div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
